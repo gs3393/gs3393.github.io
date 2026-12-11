@@ -1,0 +1,254 @@
+---
+title: "Experiment Log 2: KL Coefficient, Coarse Position Instructions, and Which Steps to Train"
+subtitle: "The second and last entry on training Qwen-Image-2.1 to follow screen-position instructions with GRPO: three more runs, one measurement in between, and where the project ends"
+description: "With five coarse position instructions and a 5×5 zone map, the share of images whose object centre lands in the instructed zone goes from 0.573 to 0.899 on unseen objects when the KL coefficient is lowered from 0.5 to 0.1; at 0.5 it reaches only 0.637. The lower coefficient also changes images that carry no position instruction. A measurement on the untrained model shows that noise injected at sampling steps 3 and 4 barely moves the object."
+date: 2026-12-11
+post-type: Experiment
+image: /assets/site/social-card.png
+categories: [Controllable Generation, Evaluation]
+---
+
+## Continuing from the last entry
+
+[Experiment Log 1](qwen-grpo-log-1.qmd) covered three runs that train a LoRA with GRPO so that Qwen-Image-2.1 follows screen-position instructions. The last one (`abs_v3`) trained on COCO sentences with a position sentence appended, such as "The dog is in the top right corner of the image." The target object moved toward the instructed place, and other content of the sentence was deleted. That entry ended with the decision to change only the KL coefficient. This entry covers the three experiments after that and one measurement made in between, and it closes the project.
+
+Sampling steps are counted from 0. Of the 10 steps, "steps 3 and 4" are the fourth and fifth.
+
+## Experiment 4: changing only the KL coefficient (0.03, 1.0, 0.5)
+
+Prompts, reward and seeds are the same as in `abs_v3`; only the KL coefficient differs. 0.03 is `abs_v3` itself. The 1.0 run was stopped at epoch 444 and the 0.03 run at 422, while the 0.5 run went the full 1000 epochs (36 hours 40 minutes). The 1.0 run was interrupted once at epoch 300 and resumed.
+
+![Figure 1. (a) Evaluation-set reward (400 images, every 50 epochs). (b) Logged KL value, before multiplying by the coefficient (10-epoch running mean, log axis).](assets/qwen-grpo-log-2/chart-kl.png)
+
+| KL coefficient | Evaluation-set reward, before training → highest | Logged KL value |
+|---|---|---|
+| 0.03 | 0.307 → 0.395 (epoch 350), 0.344 at 400 | 5e-5 – 1.5e-4 |
+| 0.5 | 0.307 → 0.371 (epoch 1000) | 9e-6 → 3e-5 |
+| 1.0 | 0.307 → 0.321 (epoch 150), 0.320 at 400 | 5e-6 – 1.3e-5 |
+
+At 1.0 the reward stayed at 0.31–0.32 for 400 epochs. At 0.5 it rose from 0.307 to 0.371 over 1000 epochs, and the share of box centres inside the instructed region went from 0.415 to 0.520. The logged KL values run in parallel, lower for a larger coefficient. The 0.5 curve has a single spike to 1.0e-3 at epoch 980.
+
+Nine images from the 0.5 run, at epochs 0, 300, 600 and 700:
+
+![Figure 2. KL 0.5. Nine images from the same prompts and seeds. The green rectangle is the instructed region and the red one is the scored box. The prompts are those of Figure 12 in Experiment Log 1.](assets/qwen-grpo-log-2/fig-kl05.jpg)
+
+- First (the woman and the boy): both are present at all four epochs. At KL 0.03 the boy was gone by epoch 250.
+- Third (sandwich, salad and soup): at epochs 300 and 600 the background is dark and empty, and the large soup bowl at the top of the untrained image is not there. At 700 the bowl is back.
+- Fourth (the batter): the plate is not found at any of the four epochs. The plate in this sentence is home plate. At epoch 600 the batter is pushed almost out of the top of the frame.
+- Seventh ("train … top right corner"): from epoch 300 the train moves to the top right. The reward of this image is 0.04, 0.07, 0.70 and 0.16.
+
+### Why the next experiment
+
+KL 0.5 broke less and also gained less. My view shifted toward this: picking the KL coefficient is not the answer. The coefficient decides how far the model may drift from the original, and it does not decide how high the reward can go.
+
+So the reward and the regions came under review again. Two things stood out.
+
+**The zero for images where the object is not found.** On the evaluation set the detection rate is 0.76–0.81. The remaining 22% or so get reward 0, and within the 16 images of a prompt they count as below average. That score comes from a failed detection, not from a wrong position.
+
+**The regions are harsh.** In pixels, to begin with: one centre cell of a 512-pixel image is 171 pixels wide. In the ninth image of Figure 2 ("A little girl in a red and white dress on a cellphone. The girl is in the center of the image") the girl is in the middle of the frame at all four epochs, and the reward is 0.13–0.17.
+
+The larger problem is composition. Depending on the scene a sentence describes, a picture in which the object fits inside that cell may not exist. In a close shot of a child on the phone, the child fills most of the frame. Some objects have their place fixed by the scene, like home plate with a batter standing at it, or a plate on a dining table. Asking such a sentence for "the centre cell" or "the top right corner" leaves the model two choices: break the scene or disobey the instruction. The deleted content in Experiment 3 reads the same way.
+
+In short: the box-in-region reward and the 3×3 regions do express the control I want, and they are probably beyond what the model can reach.
+
+So the instruction changed. Fixing the cell that the object's centre must fall in is heavy too, because for many objects that place is not a natural one. It seemed better to give only a rough position and let the model decide where and how large to draw the object within it. Choosing for each scene only the instructions that are feasible was another option, and it was dropped as too complicated.
+
+## Five coarse position instructions
+
+Sentences, objects and the train / evaluation split are the same as in `abs_v3`; only the position sentence changes.
+
+> The {object} is on the left side / on the right side / at the top / at the bottom / in the center of the image.
+
+Since the instruction now speaks only of position, the size term left the reward. The reward is 1 if the centre of the object's box lies in the instructed zone, and 0 if it lies outside or the object is not found. How the zones are drawn is settled below, in "Zones and numbers before training".
+
+## Fixing the detector query
+
+Since `abs_v3` there were 132 objects, too many names for one query, so each image was queried for the target object, the other objects in the same sentence, and 26 common objects. Whether this lowers the detection rate had not been checked.
+
+Counted on 10 images per object, this query found the target in 259 of 330 evaluation images and 843 of 990 training images. Often one of the other names took the label. For cabinet the target was found in 0 of 10 images (the labels went to building, toilet and sink), for computer keyboard 0, pan 1, towel 1, shelf 2.
+
+The query was cut down to "the target object + the other objects named in the same sentence", without the 26 common objects. Re-scoring the 4,125 images already generated:
+
+| | Detection rate, before → after the fix |
+|---|---|
+| Evaluation set | 0.779 → 0.878 |
+| Training set | 0.819 → 0.934 |
+
+Five objects whose detection rate was still under 0.5 were removed: cabinet 0.00, pan 0.18, chicken 0.46, towel 0.28, shelf 0.32. The threshold of 0.5 has no basis beyond my choice. That leaves 97 training objects with 2,425 prompts and 30 evaluation objects with 750 prompts, and the detection rate on the evaluation set is 0.944.
+
+This query has a limit. Prompts whose sentence names no other object (36% of the evaluation set, 32% of the training set) are queried with the target name alone, and, as with the zebra in Experiment Log 1, detection is lenient in that case.
+
+All numbers after this section are scored with the fixed query, so they cannot be compared directly with those up to Experiment 4.
+
+## A measurement: which steps' noise moves the object?
+
+There was one more candidate reason for the reward staying under 0.4. Until now SDE noise was injected only at steps 3 and 4 of the 10, and only those two steps were trained. If the object's position is not decided at those steps, a position reward gives nothing to learn. This was measured without training.
+
+With the untrained model, 40 evaluation prompts (8 per instruction) were sampled 16 times each (512², 10 steps). The conditions vary whether the 16 images share the initial noise, at which steps SDE noise is injected, and the noise level.
+
+GRPO learns by comparing the 16 images of one prompt with each other. If the object sits at the same place in all 16, there is nothing to compare about position. So two things were measured.
+
+- **Position spread**: how far the horizontal coordinate of the box centre is scattered among the 16 images of a prompt. It is the standard deviation of that coordinate with the image width as 1, averaged over the 40 prompts. A value of 0.02 means the object moves within 2% of the width (about 10 pixels of a 512-pixel image), and 0.08 is about 40 pixels. Larger means the 16 images place the object differently.
+- **Change of the picture**: for each prompt one image is sampled from the same initial noise with no SDE noise at all, and the 16 images are compared with it pixel by pixel. It is the mean difference of pixel values on a 0–1 scale. Larger means the noise changed more of the whole picture.
+
+A condition is favourable for training when position spreads a lot while the picture changes little.
+
+| Condition | Initial noise | Steps with SDE noise | Noise level | Position spread | Change of the picture | Detection rate |
+|---|---|---|---|---|---|---|
+| A | different per image | 3–4 | 1.2 | 0.079 | 0.168 | 0.934 |
+| B | shared | 3–4 | 1.2 | 0.020 | 0.067 | 0.969 |
+| C | shared | 0–4 | 1.2 | 0.086 | 0.193 | 0.905 |
+| D | shared | 0–1 | 1.2 | 0.091 | 0.203 | 0.783 |
+| E | shared | 0–2 | 0.3 | 0.041 | 0.066 | 0.972 |
+| F | shared | 0–2 | 0.5 | 0.052 | 0.095 | 0.967 |
+| G | shared | 0–2 | 0.8 | 0.060 | 0.137 | 0.939 |
+| H | shared | 0–4 | 0.5 | 0.053 | 0.098 | 0.973 |
+
+A is the setting used in Experiments 1 to 4.
+
+![Figure 3. Horizontal: change of the picture (pixel difference from the image sampled without SDE noise). Vertical: position spread (standard deviation of the box centre's horizontal coordinate). Toward the upper left, the picture changes less while position spreads more. Only the square (A) has a different initial noise per image.](assets/qwen-grpo-log-2/chart-spread.png)
+
+With shared initial noise, noise at steps 3 and 4 spreads the position by only 0.020 (B). With a different initial noise per image it is 0.079 (A). Noise of 0.3 at steps 0–2 on shared initial noise (E) changes the picture as much as B does (0.066 against 0.067) and spreads position twice as far (0.041). Raising the noise at steps 0–2 from 0.3 to 0.5 to 0.8 increases the position spread and the change of the picture together. C and D, with noise 1.2 at early steps, spread position the most, and in D the detection rate falls to 0.783.
+
+![Figure 4. "a blue plate a fork and some carrots and other vegetables. The plate is on the left side of the image." One condition per row. The leftmost column is the image sampled without SDE noise; the rest are 8 of the 16 images.](assets/qwen-grpo-log-2/fig-spread.jpg)
+
+For this prompt, the eight images of B have nearly the composition of the image sampled without SDE noise. In C and D the plate and vegetables are jumbled and the picture is rough. In E the composition is the same and only the arrangement of vegetables differs, and in F the size and place of the plate vary from image to image.
+
+My reading: in Experiments 1 to 4 the differences in position among the 16 images of a prompt came mostly from the initial noise, not from steps 3 and 4, the steps that were trained. Fixing the trained steps to 3 and 4 may have been a handicap for a position task.
+
+## Zones and numbers before training
+
+How far each of the five instructions reaches into the image was measured in three ways, recounted from the box coordinates of untrained images already generated (1,500 evaluation images = 750 prompts × 2 seeds).
+
+| Grid | left, right, top, bottom | center | Object centre in the instructed zone |
+|---|---|---|---|
+| 3×3 | 1 line (1/3 of the image) | 1 centre cell (1/9) | 0.437 |
+| 4×4 | 2 lines (1/2) | centre 2×2 (1/4) | 0.724 |
+| 5×5 | 2 lines (2/5) | centre 3×3 (9/25) | 0.573 |
+
+After measuring the three, I settled on 5×5.
+
+![Figure 5. The zones of the five instructions. An image counts as a hit when the centre of the object's box lies in the green zone.](assets/qwen-grpo-log-2/zones-5x5.png)
+
+Before training, by instruction, on the 5×5 grid. "Without the instruction" is how often the object lies in that zone in images that were given a different instruction.
+
+| Instruction | Object centre in the zone | Without the instruction |
+|---|---|---|
+| left | 0.567 | 0.110 |
+| right | 0.573 | 0.081 |
+| top | 0.333 | 0.104 |
+| bottom | 0.510 | 0.301 |
+| center | 0.883 | 0.800 |
+| all | 0.573 | |
+
+For center, 0.80 of the objects are in the zone without being asked. There is little left to learn there, and it stayed in as it is.
+
+## Experiment 5: which steps to train (3–4 against 0–2, KL 0.5)
+
+Two runs went side by side to answer the question from the measurement: does moving the trained steps earlier let the model learn position?
+
+| | `zone_ctrl` | `zone_early` |
+|---|---|---|
+| Steps with SDE noise, and trained | 3–4 | 0–2 |
+| Noise level | 1.2 | 0.5 |
+| Everything else | KL 0.5, reward 1 / 0, 5×5 zones, 2,425 prompts, 16 images per prompt, 32 prompts per epoch, LoRA r 64, learning rate 3e-4, 2 GPUs | same |
+
+The two runs differ in the position of the steps and in the noise level at once. Noise 1.2 at early steps makes the picture rough (C and D above), so 0.5 was used. KL 0.5 was chosen as the value at which content was mostly kept in Experiment 4.
+
+Both were launched for 1000 epochs and stopped while watching, `zone_ctrl` at epoch 451 and `zone_early` at 360. For both, the LoRA from epoch 300 generated the whole evaluation set, paired with the untrained images (same prompts and seeds, 1,500 images).
+
+| Instruction | Before training | `zone_ctrl` (3–4) | `zone_early` (0–2) |
+|---|---|---|---|
+| all | 0.573 | 0.622 (+0.049, 95% interval +0.033 – +0.066) | 0.637 (+0.064, +0.047 – +0.081) |
+| left | 0.567 | 0.667 | 0.683 |
+| right | 0.573 | 0.640 | 0.660 |
+| top | 0.333 | 0.377 | 0.403 |
+| bottom | 0.510 | 0.537 | 0.537 |
+| center | 0.883 | 0.890 | 0.903 |
+
+Both improved, and the run trained on steps 0–2 is 0.015 higher. The intervals of the two runs overlap. For bottom and center, the interval of the difference includes 0 in both runs. The detection rate (0.944 → 0.944 and 0.939) and the box area (share of the image, 0.344 → 0.344 and 0.332) hardly move.
+
+![Figure 6. (a) Share of images with the object centre in the instructed zone during training (250 of the 750 evaluation prompts, every 50 epochs). (b) Logged KL value (10-epoch running mean, log axis). Green is Experiment 6, in the next section.](assets/qwen-grpo-log-2/chart-zone.png)
+
+For general prompts with no position phrase, six images of `zone_early` are shown below. The dog, the red car, the ramen, the old man, the living room and the snowy mountain are all nearly the same pictures as before training.
+
+![Figure 7. `zone_early`. Six general prompts with no position phrase.](assets/qwen-grpo-log-2/fig-early-general.jpg)
+
+### Why the next experiment
+
+It improved, but not by a satisfying amount. The accuracy of the training samples (100-epoch means) went from 0.568 to 0.624 for `zone_ctrl` and from 0.632 to 0.660 for `zone_early`, and stopped there. More epochs or more data did not look like the way out.
+
+The candidate left was KL 0.5. In Experiment 4 the KL coefficient was looked at only as protection against damage, and a model held so tightly that its pictures hardly change may not be able to move the object either. I decided to run once more with only the KL coefficient lowered to 0.1, and to wrap up after it whichever way it went.
+
+## Experiment 6: KL 0.1 (`zone_early_kl01`)
+
+`zone_early` with only the KL coefficient lowered from 0.5 to 0.1, for 300 epochs (15 hours). The number of GPUs went from 2 to 4; images per prompt and prompts per epoch are the same.
+
+During training (250 images) the share went from 0.600 to 0.740 at epoch 50, 0.856 at 200 and 0.888 at 300 (green in Figure 6). Over the same epochs KL 0.5 moved from 0.584 to between 0.636 and 0.656. The logged KL value is 2.8e-5 → 7.0e-5 at KL 0.1 and 1.0e-5 → 1.8e-5 at KL 0.5.
+
+The LoRA from epoch 300 generated the whole evaluation set, paired with the untrained images (1,500 images).
+
+| Instruction | Before training | KL 0.1, epoch 300 | Box area (share of the image), before → after |
+|---|---|---|---|
+| all | 0.573 | 0.899 (+0.326, 95% interval +0.296 – +0.356) | 0.344 → 0.276 |
+| left | 0.567 | 0.913 | 0.320 → 0.261 |
+| right | 0.573 | 0.943 | 0.336 → 0.269 |
+| top | 0.333 | 0.803 | 0.359 → 0.238 |
+| bottom | 0.510 | 0.890 | 0.362 → 0.273 |
+| center | 0.883 | 0.947 | 0.344 → 0.339 |
+
+515 images went from wrong to right and 26 from right to wrong. The detection rate went from 0.944 to 0.963. The same setting at KL 0.5 (`zone_early`) gained +0.064. The two runs differ in the number of GPUs (2 against 4) as well as in the KL coefficient.
+
+Objects got smaller. The box area went from 0.344 of the image to 0.276, and shrank most for the top instruction (0.359 → 0.238).
+
+![Figure 8. KL 0.1. Cases that were wrong before training and became right. Green is the instructed zone and red is the scored box.](assets/qwen-grpo-log-2/fig-kl01-flips.jpg)
+
+In Figure 8:
+
+- In the fifth (airplane, left) and the tenth (the statue on the clock tower, top), the scene is kept and only the target object moves.
+- In the first (blue plate, left), the plate counts as right while half cut off at the left edge.
+- In the third ("A bed frame by a chair and a room window. The window is at the bottom"), the window comes down and the bed is gone.
+- In the fourth ("A tow car next to a double-decker bus. The car is at the top"), two tow trucks become a single passenger car.
+- In the ninth (snowboard, top), the person is pushed out of the top of the frame and only the board and feet remain.
+
+![Figure 9. KL 0.1. Ten prompts (two per instruction) generated with each saved LoRA. Columns from the left: plate (left), train (left), girl (right), toilet (right), window (top), kite (top), desk (bottom), car (bottom), baby (center), boat (center).](assets/qwen-grpo-log-2/fig-kl01-epochs.jpg)
+
+In Figure 9, in the third column ("A little girl picking at corn on her plate at a dining table. The girl is on the right side") the girl moves to the right from epoch 50 while the table and the corn stay. In the seventh column (a desk with a laptop) the keyboard is smeared from epoch 200. In the first column the plate is cut off at the left edge at epoch 300.
+
+The twelve general prompts with no position phrase all keep their content, and they changed more than at KL 0.5 (Figure 7).
+
+![Figure 10. KL 0.1. Twelve general prompts with no position phrase. The upper six are the prompts and seeds of Figure 7.](assets/qwen-grpo-log-2/fig-kl01-general.jpg)
+
+- Dog: a different dog lying in a different pose, with a distorted face.
+- Watercolour lighthouse: faded colours and a different composition.
+- Astronaut on a horse: smaller and darker.
+- Cat: a different pose.
+- Red car, ramen, old man, living room, snowy mountain, children playing football, OPEN sign, market: similar to before training.
+
+## Closing
+
+What these two entries establish is that the KL coefficient sits at the centre of the trade-off.
+
+| Setting | KL coefficient | Position | Pictures |
+|---|---|---|---|
+| 3×3 regions, box-in-region reward | 0.03 | reward 0.307 → 0.395 | other content of the sentence deleted |
+| | 0.5 | 0.307 → 0.371 | mostly kept |
+| | 1.0 | 0.307 → 0.32 | nearly the same as before training |
+| Five coarse positions, 5×5 zones, steps 0–2 | 0.5 | in zone 0.573 → 0.637 | general prompts nearly the same as before training |
+| | 0.1 | 0.573 → 0.899 | smaller objects, some scenes changed; 4 of 12 general prompts visibly changed |
+
+After the instruction was made coarse and the trained steps were moved earlier, how much position the model learned was still decided by the KL coefficient: +0.064 at 0.5 and +0.326 at 0.1. Lowering it also changed pictures that carry no position phrase.
+
+The project ends here. Following a screen position can be trained, and it is paid for in how much of the original model's pictures is given up.
+
+## Not examined
+
+- A run that trains steps 3 and 4 at KL 0.1. So the effect of moving the steps at a low KL is unknown.
+- Values between KL 0.1 and 0.5, and KL 0.1 beyond 300 epochs.
+- A comparison that changes only the number of GPUs (2 against 4).
+- The magnitudes of the KL gradient and the reward gradient.
+- A number for the change in general prompts. Twelve images judged by eye are all there is.
+- How many of the 1,500 images count as right while cut off at the edge.
+- How lenient detection is for prompts queried with the target name alone (36% of the evaluation set).
+- Repeats of the same setting with different seeds. Every run was done once.
+- The general-prompt images of `zone_ctrl` and the per-epoch images of the two Experiment 5 runs were not looked at again for this entry.

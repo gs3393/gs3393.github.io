@@ -1,0 +1,41 @@
+\documentclass[border=3pt]{standalone}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{calc}
+\pgfplotsset{compat=1.18}
+\definecolor{ca}{HTML}{2A78D6}
+\definecolor{cb}{HTML}{EB6834}
+\definecolor{cc}{HTML}{1BAF7A}
+\pgfplotsset{
+  /pgf/number format/1000 sep={},
+  every axis/.append style={
+    width=6.3cm, height=4.4cm, xmin=0,
+    grid=major, grid style={black!9, line width=0.3pt},
+    tick align=inside, tick style={black, line width=0.3pt}, major tick length=2pt,
+    axis line style={line width=0.4pt},
+    tick label style={font=\footnotesize}, label style={font=\small}, title style={font=\small, yshift=-2pt},
+    xlabel style={yshift=2pt},
+    legend style={draw=none, fill=none, font=\footnotesize, legend columns=-1,
+                  /tikz/every even column/.append style={column sep=10pt}},
+  },
+  pts/.style={line width=0.8pt, mark=*, mark size=1.15pt, mark options={solid, fill=white, line width=0.6pt}},
+  ln/.style={line width=0.8pt, line join=round},
+}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[width=7.6cm, height=5.6cm, xmin=0, xmax=0.24, ymin=0, ymax=0.11,
+  xlabel={Pixel difference from the no-SDE image}, ylabel={SD of box centre $x$},
+  xtick distance=0.05, ytick distance=0.02, scaled ticks=false,
+  xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2}]
+\addplot[only marks, mark=square*, mark size=2pt, cb] coordinates {(0.168,0.079)} node[above, font=\footnotesize, black] {A};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.067,0.02)} node[below, font=\footnotesize, black] {B};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.193,0.086)} node[below, font=\footnotesize, black] {C};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.203,0.091)} node[above, font=\footnotesize, black] {D};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.066,0.041)} node[above, font=\footnotesize, black] {E};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.095,0.052)} node[left, font=\footnotesize, black] {F};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.137,0.06)} node[above, font=\footnotesize, black] {G};
+\addplot[only marks, mark=*, mark size=2pt, ca] coordinates {(0.098,0.053)} node[right, font=\footnotesize, black] {H};
+\end{axis}
+\end{tikzpicture}
+\end{document}

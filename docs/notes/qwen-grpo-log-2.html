@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="With five coarse position instructions and a 5×5 zone map, the share of images whose object centre lands in the instructed zone goes from 0.573 to 0.899 on unseen objects when the KL coefficient is lowered from 0.5 to 0.1; at 0.5 it reaches only 0.637. The lower coefficient also changes images that carry no position instruction. A measurement on the untrained model shows that noise injected at sampling steps 3 and 4 barely moves the object.">
+
+<title>Experiment Log 2: KL Coefficient, Coarse Position Instructions, and Which Steps to Train – gs3393</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../assets/site/favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-0466e08c6a400aced7fa0d3d15dffa7d.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-9b36bde479e88d7d845adaafafc129ba.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-0466e08c6a400aced7fa0d3d15dffa7d.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-b43eaf97b61c213375c92ec0b3c4937e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-3d2ffaf1f42bc699642a17ab1adc01e7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-b43eaf97b61c213375c92ec0b3c4937e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+
+<meta property="og:title" content="Experiment Log 2: KL Coefficient, Coarse Position Instructions, and Which Steps to Train – gs3393">
+<meta property="og:description" content="With five coarse position instructions and a 5×5 zone map, the share of images whose object centre lands in the instructed zone goes from 0.573 to 0.899 on unseen objects when the KL coefficient is lowered from 0.5 to 0.1; at 0.5 it reaches only 0.637. The lower coefficient also changes images that carry no position instruction. A measurement on the untrained model shows that noise injected at sampling steps 3 and 4 barely moves the object.">
+<meta property="og:image" content="https://gs3393.github.io/assets/site/social-card.png">
+<meta property="og:site_name" content="gs3393">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1200">
+<meta name="twitter:title" content="Experiment Log 2: KL Coefficient, Coarse Position Instructions, and Which Steps to Train – gs3393">
+<meta name="twitter:description" content="With five coarse position instructions and a 5×5 zone map, the share of images whose object centre lands in the instructed zone goes from 0.573 to 0.899 on unseen objects when the KL coefficient is lowered from 0.5 to 0.1; at 0.5 it reaches only 0.637. The lower coefficient also changes images that carry no position instruction. A measurement on the untrained model shows that noise injected at sampling steps 3 and 4 barely moves the object.">
+<meta name="twitter:image" content="https://gs3393.github.io/assets/site/social-card.png">
+<meta name="twitter:image-height" content="630">
+<meta name="twitter:image-width" content="1200">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">gs3393</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../notes.html"> 
+<span class="menu-text">Notes</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../about.html"> 
+<span class="menu-text">About</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/gs3393"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#continuing-from-the-last-entry" id="toc-continuing-from-the-last-entry" class="nav-link active" data-scroll-target="#continuing-from-the-last-entry">Continuing from the last entry</a></li>
+  <li><a href="#experiment-4-changing-only-the-kl-coefficient-0.03-1.0-0.5" id="toc-experiment-4-changing-only-the-kl-coefficient-0.03-1.0-0.5" class="nav-link" data-scroll-target="#experiment-4-changing-only-the-kl-coefficient-0.03-1.0-0.5">Experiment 4: changing only the KL coefficient (0.03, 1.0, 0.5)</a></li>
+  <li><a href="#five-coarse-position-instructions" id="toc-five-coarse-position-instructions" class="nav-link" data-scroll-target="#five-coarse-position-instructions">Five coarse position instructions</a></li>
+  <li><a href="#fixing-the-detector-query" id="toc-fixing-the-detector-query" class="nav-link" data-scroll-target="#fixing-the-detector-query">Fixing the detector query</a></li>
+  <li><a href="#a-measurement-which-steps-noise-moves-the-object" id="toc-a-measurement-which-steps-noise-moves-the-object" class="nav-link" data-scroll-target="#a-measurement-which-steps-noise-moves-the-object">A measurement: which steps’ noise moves the object?</a></li>
+  <li><a href="#zones-and-numbers-before-training" id="toc-zones-and-numbers-before-training" class="nav-link" data-scroll-target="#zones-and-numbers-before-training">Zones and numbers before training</a></li>
+  <li><a href="#experiment-5-which-steps-to-train-34-against-02-kl-0.5" id="toc-experiment-5-which-steps-to-train-34-against-02-kl-0.5" class="nav-link" data-scroll-target="#experiment-5-which-steps-to-train-34-against-02-kl-0.5">Experiment 5: which steps to train (3–4 against 0–2, KL 0.5)</a></li>
+  <li><a href="#experiment-6-kl-0.1-zone_early_kl01" id="toc-experiment-6-kl-0.1-zone_early_kl01" class="nav-link" data-scroll-target="#experiment-6-kl-0.1-zone_early_kl01">Experiment 6: KL 0.1 (<code>zone_early_kl01</code>)</a></li>
+  <li><a href="#closing" id="toc-closing" class="nav-link" data-scroll-target="#closing">Closing</a></li>
+  <li><a href="#not-examined" id="toc-not-examined" class="nav-link" data-scroll-target="#not-examined">Not examined</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<p class="post-kicker" data-type="Experiment"><a href="../notes.html">Experiment</a></p>
+<h1 class="title">Experiment Log 2: KL Coefficient, Coarse Position Instructions, and Which Steps to Train</h1>
+<p class="subtitle lead">The second and last entry on training Qwen-Image-2.1 to follow screen-position instructions with GRPO: three more runs, one measurement in between, and where the project ends</p>
+</div>
+
+<div>
+  <div class="description">
+    With five coarse position instructions and a 5×5 zone map, the share of images whose object centre lands in the instructed zone goes from 0.573 to 0.899 on unseen objects when the KL coefficient is lowered from 0.5 to 0.1; at 0.5 it reaches only 0.637. The lower coefficient also changes images that carry no position instruction. A measurement on the untrained model shows that noise injected at sampling steps 3 and 4 barely moves the object.
+  </div>
+</div>
+
+<div class="post-meta">
+  <span class="date">December 11, 2026</span>
+  <ul class="post-topics" aria-label="Topics">
+      <li class="topic">Controllable Generation</li>
+      <li class="topic">Evaluation</li>
+    </ul>
+</div>
+
+
+</header>
+
+
+<section id="continuing-from-the-last-entry" class="level2">
+<h2 class="anchored" data-anchor-id="continuing-from-the-last-entry">Continuing from the last entry</h2>
+<p><a href="../notes/qwen-grpo-log-1.html">Experiment Log 1</a> covered three runs that train a LoRA with GRPO so that Qwen-Image-2.1 follows screen-position instructions. The last one (<code>abs_v3</code>) trained on COCO sentences with a position sentence appended, such as “The dog is in the top right corner of the image.” The target object moved toward the instructed place, and other content of the sentence was deleted. That entry ended with the decision to change only the KL coefficient. This entry covers the three experiments after that and one measurement made in between, and it closes the project.</p>
+<p>Sampling steps are counted from 0. Of the 10 steps, “steps 3 and 4” are the fourth and fifth.</p>
+</section>
+<section id="experiment-4-changing-only-the-kl-coefficient-0.03-1.0-0.5" class="level2">
+<h2 class="anchored" data-anchor-id="experiment-4-changing-only-the-kl-coefficient-0.03-1.0-0.5">Experiment 4: changing only the KL coefficient (0.03, 1.0, 0.5)</h2>
+<p>Prompts, reward and seeds are the same as in <code>abs_v3</code>; only the KL coefficient differs. 0.03 is <code>abs_v3</code> itself. The 1.0 run was stopped at epoch 444 and the 0.03 run at 422, while the 0.5 run went the full 1000 epochs (36 hours 40 minutes). The 1.0 run was interrupted once at epoch 300 and resumed.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/chart-kl.png" class="img-fluid figure-img"></p>
+<figcaption>Figure 1. (a) Evaluation-set reward (400 images, every 50 epochs). (b) Logged KL value, before multiplying by the coefficient (10-epoch running mean, log axis).</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>KL coefficient</th>
+<th>Evaluation-set reward, before training → highest</th>
+<th>Logged KL value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.03</td>
+<td>0.307 → 0.395 (epoch 350), 0.344 at 400</td>
+<td>5e-5 – 1.5e-4</td>
+</tr>
+<tr class="even">
+<td>0.5</td>
+<td>0.307 → 0.371 (epoch 1000)</td>
+<td>9e-6 → 3e-5</td>
+</tr>
+<tr class="odd">
+<td>1.0</td>
+<td>0.307 → 0.321 (epoch 150), 0.320 at 400</td>
+<td>5e-6 – 1.3e-5</td>
+</tr>
+</tbody>
+</table>
+<p>At 1.0 the reward stayed at 0.31–0.32 for 400 epochs. At 0.5 it rose from 0.307 to 0.371 over 1000 epochs, and the share of box centres inside the instructed region went from 0.415 to 0.520. The logged KL values run in parallel, lower for a larger coefficient. The 0.5 curve has a single spike to 1.0e-3 at epoch 980.</p>
+<p>Nine images from the 0.5 run, at epochs 0, 300, 600 and 700:</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-kl05.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 2. KL 0.5. Nine images from the same prompts and seeds. The green rectangle is the instructed region and the red one is the scored box. The prompts are those of Figure 12 in Experiment Log 1.</figcaption>
+</figure>
+</div>
+<ul>
+<li>First (the woman and the boy): both are present at all four epochs. At KL 0.03 the boy was gone by epoch 250.</li>
+<li>Third (sandwich, salad and soup): at epochs 300 and 600 the background is dark and empty, and the large soup bowl at the top of the untrained image is not there. At 700 the bowl is back.</li>
+<li>Fourth (the batter): the plate is not found at any of the four epochs. The plate in this sentence is home plate. At epoch 600 the batter is pushed almost out of the top of the frame.</li>
+<li>Seventh (“train … top right corner”): from epoch 300 the train moves to the top right. The reward of this image is 0.04, 0.07, 0.70 and 0.16.</li>
+</ul>
+<section id="why-the-next-experiment" class="level3">
+<h3 class="anchored" data-anchor-id="why-the-next-experiment">Why the next experiment</h3>
+<p>KL 0.5 broke less and also gained less. My view shifted toward this: picking the KL coefficient is not the answer. The coefficient decides how far the model may drift from the original, and it does not decide how high the reward can go.</p>
+<p>So the reward and the regions came under review again. Two things stood out.</p>
+<p><strong>The zero for images where the object is not found.</strong> On the evaluation set the detection rate is 0.76–0.81. The remaining 22% or so get reward 0, and within the 16 images of a prompt they count as below average. That score comes from a failed detection, not from a wrong position.</p>
+<p><strong>The regions are harsh.</strong> In pixels, to begin with: one centre cell of a 512-pixel image is 171 pixels wide. In the ninth image of Figure 2 (“A little girl in a red and white dress on a cellphone. The girl is in the center of the image”) the girl is in the middle of the frame at all four epochs, and the reward is 0.13–0.17.</p>
+<p>The larger problem is composition. Depending on the scene a sentence describes, a picture in which the object fits inside that cell may not exist. In a close shot of a child on the phone, the child fills most of the frame. Some objects have their place fixed by the scene, like home plate with a batter standing at it, or a plate on a dining table. Asking such a sentence for “the centre cell” or “the top right corner” leaves the model two choices: break the scene or disobey the instruction. The deleted content in Experiment 3 reads the same way.</p>
+<p>In short: the box-in-region reward and the 3×3 regions do express the control I want, and they are probably beyond what the model can reach.</p>
+<p>So the instruction changed. Fixing the cell that the object’s centre must fall in is heavy too, because for many objects that place is not a natural one. It seemed better to give only a rough position and let the model decide where and how large to draw the object within it. Choosing for each scene only the instructions that are feasible was another option, and it was dropped as too complicated.</p>
+</section>
+</section>
+<section id="five-coarse-position-instructions" class="level2">
+<h2 class="anchored" data-anchor-id="five-coarse-position-instructions">Five coarse position instructions</h2>
+<p>Sentences, objects and the train / evaluation split are the same as in <code>abs_v3</code>; only the position sentence changes.</p>
+<blockquote class="blockquote">
+<p>The {object} is on the left side / on the right side / at the top / at the bottom / in the center of the image.</p>
+</blockquote>
+<p>Since the instruction now speaks only of position, the size term left the reward. The reward is 1 if the centre of the object’s box lies in the instructed zone, and 0 if it lies outside or the object is not found. How the zones are drawn is settled below, in “Zones and numbers before training”.</p>
+</section>
+<section id="fixing-the-detector-query" class="level2">
+<h2 class="anchored" data-anchor-id="fixing-the-detector-query">Fixing the detector query</h2>
+<p>Since <code>abs_v3</code> there were 132 objects, too many names for one query, so each image was queried for the target object, the other objects in the same sentence, and 26 common objects. Whether this lowers the detection rate had not been checked.</p>
+<p>Counted on 10 images per object, this query found the target in 259 of 330 evaluation images and 843 of 990 training images. Often one of the other names took the label. For cabinet the target was found in 0 of 10 images (the labels went to building, toilet and sink), for computer keyboard 0, pan 1, towel 1, shelf 2.</p>
+<p>The query was cut down to “the target object + the other objects named in the same sentence”, without the 26 common objects. Re-scoring the 4,125 images already generated:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Detection rate, before → after the fix</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Evaluation set</td>
+<td>0.779 → 0.878</td>
+</tr>
+<tr class="even">
+<td>Training set</td>
+<td>0.819 → 0.934</td>
+</tr>
+</tbody>
+</table>
+<p>Five objects whose detection rate was still under 0.5 were removed: cabinet 0.00, pan 0.18, chicken 0.46, towel 0.28, shelf 0.32. The threshold of 0.5 has no basis beyond my choice. That leaves 97 training objects with 2,425 prompts and 30 evaluation objects with 750 prompts, and the detection rate on the evaluation set is 0.944.</p>
+<p>This query has a limit. Prompts whose sentence names no other object (36% of the evaluation set, 32% of the training set) are queried with the target name alone, and, as with the zebra in Experiment Log 1, detection is lenient in that case.</p>
+<p>All numbers after this section are scored with the fixed query, so they cannot be compared directly with those up to Experiment 4.</p>
+</section>
+<section id="a-measurement-which-steps-noise-moves-the-object" class="level2">
+<h2 class="anchored" data-anchor-id="a-measurement-which-steps-noise-moves-the-object">A measurement: which steps’ noise moves the object?</h2>
+<p>There was one more candidate reason for the reward staying under 0.4. Until now SDE noise was injected only at steps 3 and 4 of the 10, and only those two steps were trained. If the object’s position is not decided at those steps, a position reward gives nothing to learn. This was measured without training.</p>
+<p>With the untrained model, 40 evaluation prompts (8 per instruction) were sampled 16 times each (512², 10 steps). The conditions vary whether the 16 images share the initial noise, at which steps SDE noise is injected, and the noise level.</p>
+<p>GRPO learns by comparing the 16 images of one prompt with each other. If the object sits at the same place in all 16, there is nothing to compare about position. So two things were measured.</p>
+<ul>
+<li><strong>Position spread</strong>: how far the horizontal coordinate of the box centre is scattered among the 16 images of a prompt. It is the standard deviation of that coordinate with the image width as 1, averaged over the 40 prompts. A value of 0.02 means the object moves within 2% of the width (about 10 pixels of a 512-pixel image), and 0.08 is about 40 pixels. Larger means the 16 images place the object differently.</li>
+<li><strong>Change of the picture</strong>: for each prompt one image is sampled from the same initial noise with no SDE noise at all, and the 16 images are compared with it pixel by pixel. It is the mean difference of pixel values on a 0–1 scale. Larger means the noise changed more of the whole picture.</li>
+</ul>
+<p>A condition is favourable for training when position spreads a lot while the picture changes little.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Condition</th>
+<th>Initial noise</th>
+<th>Steps with SDE noise</th>
+<th>Noise level</th>
+<th>Position spread</th>
+<th>Change of the picture</th>
+<th>Detection rate</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A</td>
+<td>different per image</td>
+<td>3–4</td>
+<td>1.2</td>
+<td>0.079</td>
+<td>0.168</td>
+<td>0.934</td>
+</tr>
+<tr class="even">
+<td>B</td>
+<td>shared</td>
+<td>3–4</td>
+<td>1.2</td>
+<td>0.020</td>
+<td>0.067</td>
+<td>0.969</td>
+</tr>
+<tr class="odd">
+<td>C</td>
+<td>shared</td>
+<td>0–4</td>
+<td>1.2</td>
+<td>0.086</td>
+<td>0.193</td>
+<td>0.905</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>shared</td>
+<td>0–1</td>
+<td>1.2</td>
+<td>0.091</td>
+<td>0.203</td>
+<td>0.783</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>shared</td>
+<td>0–2</td>
+<td>0.3</td>
+<td>0.041</td>
+<td>0.066</td>
+<td>0.972</td>
+</tr>
+<tr class="even">
+<td>F</td>
+<td>shared</td>
+<td>0–2</td>
+<td>0.5</td>
+<td>0.052</td>
+<td>0.095</td>
+<td>0.967</td>
+</tr>
+<tr class="odd">
+<td>G</td>
+<td>shared</td>
+<td>0–2</td>
+<td>0.8</td>
+<td>0.060</td>
+<td>0.137</td>
+<td>0.939</td>
+</tr>
+<tr class="even">
+<td>H</td>
+<td>shared</td>
+<td>0–4</td>
+<td>0.5</td>
+<td>0.053</td>
+<td>0.098</td>
+<td>0.973</td>
+</tr>
+</tbody>
+</table>
+<p>A is the setting used in Experiments 1 to 4.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/chart-spread.png" class="img-fluid figure-img"></p>
+<figcaption>Figure 3. Horizontal: change of the picture (pixel difference from the image sampled without SDE noise). Vertical: position spread (standard deviation of the box centre’s horizontal coordinate). Toward the upper left, the picture changes less while position spreads more. Only the square (A) has a different initial noise per image.</figcaption>
+</figure>
+</div>
+<p>With shared initial noise, noise at steps 3 and 4 spreads the position by only 0.020 (B). With a different initial noise per image it is 0.079 (A). Noise of 0.3 at steps 0–2 on shared initial noise (E) changes the picture as much as B does (0.066 against 0.067) and spreads position twice as far (0.041). Raising the noise at steps 0–2 from 0.3 to 0.5 to 0.8 increases the position spread and the change of the picture together. C and D, with noise 1.2 at early steps, spread position the most, and in D the detection rate falls to 0.783.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-spread.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 4. “a blue plate a fork and some carrots and other vegetables. The plate is on the left side of the image.” One condition per row. The leftmost column is the image sampled without SDE noise; the rest are 8 of the 16 images.</figcaption>
+</figure>
+</div>
+<p>For this prompt, the eight images of B have nearly the composition of the image sampled without SDE noise. In C and D the plate and vegetables are jumbled and the picture is rough. In E the composition is the same and only the arrangement of vegetables differs, and in F the size and place of the plate vary from image to image.</p>
+<p>My reading: in Experiments 1 to 4 the differences in position among the 16 images of a prompt came mostly from the initial noise, not from steps 3 and 4, the steps that were trained. Fixing the trained steps to 3 and 4 may have been a handicap for a position task.</p>
+</section>
+<section id="zones-and-numbers-before-training" class="level2">
+<h2 class="anchored" data-anchor-id="zones-and-numbers-before-training">Zones and numbers before training</h2>
+<p>How far each of the five instructions reaches into the image was measured in three ways, recounted from the box coordinates of untrained images already generated (1,500 evaluation images = 750 prompts × 2 seeds).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Grid</th>
+<th>left, right, top, bottom</th>
+<th>center</th>
+<th>Object centre in the instructed zone</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3×3</td>
+<td>1 line (1/3 of the image)</td>
+<td>1 centre cell (1/9)</td>
+<td>0.437</td>
+</tr>
+<tr class="even">
+<td>4×4</td>
+<td>2 lines (1/2)</td>
+<td>centre 2×2 (1/4)</td>
+<td>0.724</td>
+</tr>
+<tr class="odd">
+<td>5×5</td>
+<td>2 lines (2/5)</td>
+<td>centre 3×3 (9/25)</td>
+<td>0.573</td>
+</tr>
+</tbody>
+</table>
+<p>After measuring the three, I settled on 5×5.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/zones-5x5.png" class="img-fluid figure-img"></p>
+<figcaption>Figure 5. The zones of the five instructions. An image counts as a hit when the centre of the object’s box lies in the green zone.</figcaption>
+</figure>
+</div>
+<p>Before training, by instruction, on the 5×5 grid. “Without the instruction” is how often the object lies in that zone in images that were given a different instruction.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Instruction</th>
+<th>Object centre in the zone</th>
+<th>Without the instruction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>left</td>
+<td>0.567</td>
+<td>0.110</td>
+</tr>
+<tr class="even">
+<td>right</td>
+<td>0.573</td>
+<td>0.081</td>
+</tr>
+<tr class="odd">
+<td>top</td>
+<td>0.333</td>
+<td>0.104</td>
+</tr>
+<tr class="even">
+<td>bottom</td>
+<td>0.510</td>
+<td>0.301</td>
+</tr>
+<tr class="odd">
+<td>center</td>
+<td>0.883</td>
+<td>0.800</td>
+</tr>
+<tr class="even">
+<td>all</td>
+<td>0.573</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>For center, 0.80 of the objects are in the zone without being asked. There is little left to learn there, and it stayed in as it is.</p>
+</section>
+<section id="experiment-5-which-steps-to-train-34-against-02-kl-0.5" class="level2">
+<h2 class="anchored" data-anchor-id="experiment-5-which-steps-to-train-34-against-02-kl-0.5">Experiment 5: which steps to train (3–4 against 0–2, KL 0.5)</h2>
+<p>Two runs went side by side to answer the question from the measurement: does moving the trained steps earlier let the model learn position?</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><code>zone_ctrl</code></th>
+<th><code>zone_early</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Steps with SDE noise, and trained</td>
+<td>3–4</td>
+<td>0–2</td>
+</tr>
+<tr class="even">
+<td>Noise level</td>
+<td>1.2</td>
+<td>0.5</td>
+</tr>
+<tr class="odd">
+<td>Everything else</td>
+<td>KL 0.5, reward 1 / 0, 5×5 zones, 2,425 prompts, 16 images per prompt, 32 prompts per epoch, LoRA r 64, learning rate 3e-4, 2 GPUs</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>The two runs differ in the position of the steps and in the noise level at once. Noise 1.2 at early steps makes the picture rough (C and D above), so 0.5 was used. KL 0.5 was chosen as the value at which content was mostly kept in Experiment 4.</p>
+<p>Both were launched for 1000 epochs and stopped while watching, <code>zone_ctrl</code> at epoch 451 and <code>zone_early</code> at 360. For both, the LoRA from epoch 300 generated the whole evaluation set, paired with the untrained images (same prompts and seeds, 1,500 images).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Instruction</th>
+<th>Before training</th>
+<th><code>zone_ctrl</code> (3–4)</th>
+<th><code>zone_early</code> (0–2)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>all</td>
+<td>0.573</td>
+<td>0.622 (+0.049, 95% interval +0.033 – +0.066)</td>
+<td>0.637 (+0.064, +0.047 – +0.081)</td>
+</tr>
+<tr class="even">
+<td>left</td>
+<td>0.567</td>
+<td>0.667</td>
+<td>0.683</td>
+</tr>
+<tr class="odd">
+<td>right</td>
+<td>0.573</td>
+<td>0.640</td>
+<td>0.660</td>
+</tr>
+<tr class="even">
+<td>top</td>
+<td>0.333</td>
+<td>0.377</td>
+<td>0.403</td>
+</tr>
+<tr class="odd">
+<td>bottom</td>
+<td>0.510</td>
+<td>0.537</td>
+<td>0.537</td>
+</tr>
+<tr class="even">
+<td>center</td>
+<td>0.883</td>
+<td>0.890</td>
+<td>0.903</td>
+</tr>
+</tbody>
+</table>
+<p>Both improved, and the run trained on steps 0–2 is 0.015 higher. The intervals of the two runs overlap. For bottom and center, the interval of the difference includes 0 in both runs. The detection rate (0.944 → 0.944 and 0.939) and the box area (share of the image, 0.344 → 0.344 and 0.332) hardly move.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/chart-zone.png" class="img-fluid figure-img"></p>
+<figcaption>Figure 6. (a) Share of images with the object centre in the instructed zone during training (250 of the 750 evaluation prompts, every 50 epochs). (b) Logged KL value (10-epoch running mean, log axis). Green is Experiment 6, in the next section.</figcaption>
+</figure>
+</div>
+<p>For general prompts with no position phrase, six images of <code>zone_early</code> are shown below. The dog, the red car, the ramen, the old man, the living room and the snowy mountain are all nearly the same pictures as before training.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-early-general.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 7. <code>zone_early</code>. Six general prompts with no position phrase.</figcaption>
+</figure>
+</div>
+<section id="why-the-next-experiment-1" class="level3">
+<h3 class="anchored" data-anchor-id="why-the-next-experiment-1">Why the next experiment</h3>
+<p>It improved, but not by a satisfying amount. The accuracy of the training samples (100-epoch means) went from 0.568 to 0.624 for <code>zone_ctrl</code> and from 0.632 to 0.660 for <code>zone_early</code>, and stopped there. More epochs or more data did not look like the way out.</p>
+<p>The candidate left was KL 0.5. In Experiment 4 the KL coefficient was looked at only as protection against damage, and a model held so tightly that its pictures hardly change may not be able to move the object either. I decided to run once more with only the KL coefficient lowered to 0.1, and to wrap up after it whichever way it went.</p>
+</section>
+</section>
+<section id="experiment-6-kl-0.1-zone_early_kl01" class="level2">
+<h2 class="anchored" data-anchor-id="experiment-6-kl-0.1-zone_early_kl01">Experiment 6: KL 0.1 (<code>zone_early_kl01</code>)</h2>
+<p><code>zone_early</code> with only the KL coefficient lowered from 0.5 to 0.1, for 300 epochs (15 hours). The number of GPUs went from 2 to 4; images per prompt and prompts per epoch are the same.</p>
+<p>During training (250 images) the share went from 0.600 to 0.740 at epoch 50, 0.856 at 200 and 0.888 at 300 (green in Figure 6). Over the same epochs KL 0.5 moved from 0.584 to between 0.636 and 0.656. The logged KL value is 2.8e-5 → 7.0e-5 at KL 0.1 and 1.0e-5 → 1.8e-5 at KL 0.5.</p>
+<p>The LoRA from epoch 300 generated the whole evaluation set, paired with the untrained images (1,500 images).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Instruction</th>
+<th>Before training</th>
+<th>KL 0.1, epoch 300</th>
+<th>Box area (share of the image), before → after</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>all</td>
+<td>0.573</td>
+<td>0.899 (+0.326, 95% interval +0.296 – +0.356)</td>
+<td>0.344 → 0.276</td>
+</tr>
+<tr class="even">
+<td>left</td>
+<td>0.567</td>
+<td>0.913</td>
+<td>0.320 → 0.261</td>
+</tr>
+<tr class="odd">
+<td>right</td>
+<td>0.573</td>
+<td>0.943</td>
+<td>0.336 → 0.269</td>
+</tr>
+<tr class="even">
+<td>top</td>
+<td>0.333</td>
+<td>0.803</td>
+<td>0.359 → 0.238</td>
+</tr>
+<tr class="odd">
+<td>bottom</td>
+<td>0.510</td>
+<td>0.890</td>
+<td>0.362 → 0.273</td>
+</tr>
+<tr class="even">
+<td>center</td>
+<td>0.883</td>
+<td>0.947</td>
+<td>0.344 → 0.339</td>
+</tr>
+</tbody>
+</table>
+<p>515 images went from wrong to right and 26 from right to wrong. The detection rate went from 0.944 to 0.963. The same setting at KL 0.5 (<code>zone_early</code>) gained +0.064. The two runs differ in the number of GPUs (2 against 4) as well as in the KL coefficient.</p>
+<p>Objects got smaller. The box area went from 0.344 of the image to 0.276, and shrank most for the top instruction (0.359 → 0.238).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-kl01-flips.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 8. KL 0.1. Cases that were wrong before training and became right. Green is the instructed zone and red is the scored box.</figcaption>
+</figure>
+</div>
+<p>In Figure 8:</p>
+<ul>
+<li>In the fifth (airplane, left) and the tenth (the statue on the clock tower, top), the scene is kept and only the target object moves.</li>
+<li>In the first (blue plate, left), the plate counts as right while half cut off at the left edge.</li>
+<li>In the third (“A bed frame by a chair and a room window. The window is at the bottom”), the window comes down and the bed is gone.</li>
+<li>In the fourth (“A tow car next to a double-decker bus. The car is at the top”), two tow trucks become a single passenger car.</li>
+<li>In the ninth (snowboard, top), the person is pushed out of the top of the frame and only the board and feet remain.</li>
+</ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-kl01-epochs.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 9. KL 0.1. Ten prompts (two per instruction) generated with each saved LoRA. Columns from the left: plate (left), train (left), girl (right), toilet (right), window (top), kite (top), desk (bottom), car (bottom), baby (center), boat (center).</figcaption>
+</figure>
+</div>
+<p>In Figure 9, in the third column (“A little girl picking at corn on her plate at a dining table. The girl is on the right side”) the girl moves to the right from epoch 50 while the table and the corn stay. In the seventh column (a desk with a laptop) the keyboard is smeared from epoch 200. In the first column the plate is cut off at the left edge at epoch 300.</p>
+<p>The twelve general prompts with no position phrase all keep their content, and they changed more than at KL 0.5 (Figure 7).</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="assets/qwen-grpo-log-2/fig-kl01-general.jpg" class="img-fluid figure-img"></p>
+<figcaption>Figure 10. KL 0.1. Twelve general prompts with no position phrase. The upper six are the prompts and seeds of Figure 7.</figcaption>
+</figure>
+</div>
+<ul>
+<li>Dog: a different dog lying in a different pose, with a distorted face.</li>
+<li>Watercolour lighthouse: faded colours and a different composition.</li>
+<li>Astronaut on a horse: smaller and darker.</li>
+<li>Cat: a different pose.</li>
+<li>Red car, ramen, old man, living room, snowy mountain, children playing football, OPEN sign, market: similar to before training.</li>
+</ul>
+</section>
+<section id="closing" class="level2">
+<h2 class="anchored" data-anchor-id="closing">Closing</h2>
+<p>What these two entries establish is that the KL coefficient sits at the centre of the trade-off.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>KL coefficient</th>
+<th>Position</th>
+<th>Pictures</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3×3 regions, box-in-region reward</td>
+<td>0.03</td>
+<td>reward 0.307 → 0.395</td>
+<td>other content of the sentence deleted</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>0.5</td>
+<td>0.307 → 0.371</td>
+<td>mostly kept</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>1.0</td>
+<td>0.307 → 0.32</td>
+<td>nearly the same as before training</td>
+</tr>
+<tr class="even">
+<td>Five coarse positions, 5×5 zones, steps 0–2</td>
+<td>0.5</td>
+<td>in zone 0.573 → 0.637</td>
+<td>general prompts nearly the same as before training</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>0.1</td>
+<td>0.573 → 0.899</td>
+<td>smaller objects, some scenes changed; 4 of 12 general prompts visibly changed</td>
+</tr>
+</tbody>
+</table>
+<p>After the instruction was made coarse and the trained steps were moved earlier, how much position the model learned was still decided by the KL coefficient: +0.064 at 0.5 and +0.326 at 0.1. Lowering it also changed pictures that carry no position phrase.</p>
+<p>The project ends here. Following a screen position can be trained, and it is paid for in how much of the original model’s pictures is given up.</p>
+</section>
+<section id="not-examined" class="level2">
+<h2 class="anchored" data-anchor-id="not-examined">Not examined</h2>
+<ul>
+<li>A run that trains steps 3 and 4 at KL 0.1. So the effect of moving the steps at a low KL is unknown.</li>
+<li>Values between KL 0.1 and 0.5, and KL 0.1 beyond 300 epochs.</li>
+<li>A comparison that changes only the number of GPUs (2 against 4).</li>
+<li>The magnitudes of the KL gradient and the reward gradient.</li>
+<li>A number for the change in general prompts. Twelve images judged by eye are all there is.</li>
+<li>How many of the 1,500 images count as right while cut off at the edge.</li>
+<li>How lenient detection is for prompts queried with the target name alone (36% of the evaluation set).</li>
+<li>Repeats of the same setting with different seeds. Every run was done once.</li>
+<li>The general-prompt images of <code>zone_ctrl</code> and the per-epoch images of the two Experiment 5 runs were not looked at again for this entry.</li>
+</ul>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/gs3393\.github\.io");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 gs3393</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="../legacy.html">
+<p>Legacy</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://github.com/gs3393">
+<p>GitHub</p>
+</a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+<script src="../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>
